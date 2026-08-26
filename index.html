@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CurrículoJá - Gerador Completo</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body { background-color: #080808; color: #e0e0e0; display: flex; flex-direction: column; min-height: 100vh; }
+    header { background-color: #111111; padding: 15px 40px; border-bottom: 1px solid #222; display: flex; justify-content: space-between; align-items: center; }
+    .logo { font-size: 1.5rem; font-weight: bold; color: #00adb5; }
+    .admin-btn { background: transparent; border: 1px solid #333; color: #777; padding: 5px 12px; border-radius: 4px; cursor: pointer; font-size: 0.8rem; }
+    .admin-btn:hover { border-color: #00adb5; color: #00adb5; }
+    
+    .container { display: flex; flex: 1; gap: 20px; padding: 20px; max-width: 1600px; margin: 0 auto; width: 100%; }
+
+    /* FORMULÁRIO */
+    .form-panel { flex: 1; background-color: #121212; padding: 25px; border-radius: 8px; border: 1px solid #222; max-height: 85vh; overflow-y: auto; }
+    .form-panel h2 { margin-top: 15px; margin-bottom: 12px; color: #00adb5; font-size: 1.1rem; border-bottom: 1px solid #222; padding-bottom: 4px; }
+    .form-panel h2:first-child { margin-top: 0; }
+    .form-row { display: flex; gap: 10px; }
+    .form-group { margin-bottom: 12px; flex: 1; }
+    .form-group label { display: block; margin-bottom: 4px; font-size: 0.85rem; color: #aaa; }
+    .form-group input, .form-group textarea, .form-group select { width: 100%; padding: 8px 12px; background-color: #1a1a1a; border: 1px solid #333; border-radius: 4px; color: #fff; outline: none; }
+    .form-group input:focus, .form-group textarea:focus { border-color: #00adb5; }
+
+    /* PAINEL DE VISUALIZAÇÃO */
+    .preview-panel { flex: 1; background-color: #121212; padding: 20px; border-radius: 8px; border: 1px solid #222; display: flex; flex-direction: column; align-items: center; overflow-y: auto; max-height: 85vh; position: relative; }
+
+    /* MÁSCARA DE BLOQUEIO */
+    .pay-lock-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(5, 5, 5, 0.96); z-index: 100; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 30px; text-align: center; }
+    .pay-box { background-color: #111; border: 2px solid #00adb5; padding: 25px; border-radius: 10px; max-width: 420px; width: 100%; }
+    .pay-box h3 { color: #fff; margin-bottom: 10px; font-size: 1.3rem; }
+    .pay-price { font-size: 2rem; color: #00adb5; font-weight: bold; margin: 15px 0; }
+    .pay-number { background-color: #1a1a1a; padding: 10px; border-radius: 6px; font-size: 1.2rem; font-weight: bold; color: #fff; border: 1px dashed #00adb5; margin-bottom: 15px; }
+    
+    .btn-pay { width: 100%; background-color: #00adb5; color: #fff; border: none; padding: 12px; border-radius: 6px; font-weight: bold; font-size: 1rem; cursor: pointer; margin-top: 10px; display: block; text-decoration: none; }
+    .btn-pay:hover { background-color: #008c93; }
+
+    /* BOTÃO DO WHATSAPP DO CLIENTE */
+    .btn-wsp { background-color: #25d366 !important; margin-bottom: 15px; }
+    .btn-wsp:hover { background-color: #1eb956 !important; }
+
+    /* TEMPLATE A4 */
+    #cv-template { width: 210mm; min-height: 297mm; background-color: #ffffff; color: #333333; padding: 15mm; box-shadow: 0 0 10px rgba(0,0,0,0.5); transform: scale(0.68); transform-origin: top center; }
+    .cv-header { display: flex; gap: 20px; border-bottom: 2px solid #00adb5; padding-bottom: 15px; margin-bottom: 15px; }
+    .cv-sidebar { width: 110px; display: flex; flex-direction: column; align-items: center; }
+    .cv-photo { width: 100px; height: 100px; border-radius: 50%; object-fit: cover; background-color: #eee; border: 2px solid #00adb5; }
+    .cv-main-info { flex: 1; }
+    .cv-main-info h1 { font-size: 1.7rem; color: #111; text-transform: uppercase; line-height: 1.1; margin-bottom: 4px; }
+    .cv-main-info h2 { color: #00adb5; font-size: 1.05rem; font-weight: 600; margin-bottom: 8px; }
+    .cv-details { font-size: 0.8rem; color: #444; line-height: 1.4; }
+    .cv-section { margin-bottom: 15px; }
+    .cv-section h3 { font-size: 0.95rem; color: #00adb5; border-bottom: 1px solid #ddd; padding-bottom: 3px; margin-bottom: 8px; text-transform: uppercase; }
+    .cv-section p { font-size: 0.85rem; line-height: 1.4; color: #444; }
+
+    /* PAINEL DE ADMINISTRAÇÃO (MODAL) */
+    .admin-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 200; justify-content: center; align-items: center; }
+    .admin-content { background: #151515; border: 1px solid #00adb5; padding: 25px; border-radius: 8px; width: 500px; max-width: 90%; }
+    .admin-content h2 { color: #00adb5; margin-bottom: 15px; }
+    .code-list-box { background: #080808; border: 1px solid #333; height: 150px; overflow-y: auto; padding: 10px; font-family: monospace; font-size: 0.9rem; margin-bottom: 15px; border-radius: 4px; }
+    .admin-actions { display: flex; gap: 10px; margin-bottom: 10px; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="logo">CurrículoJá</div>
+    <button class="admin-btn" onclick="abrirAdmin()">⚙️ Área do Dono</button>
+  </header>
+
+  <div class="container">
+    <!-- FORMULÁRIO -->
+    <div class="form-panel">
+      <h2>1. Foto de Perfil</h2>
+      <div class="form-group">
+        <label>Selecione sua foto</label>
+        <input type="file" id="inputFoto" accept="image/*" onchange="carregarFoto(event)">
+      </div>
+
+      <h2>2. Dados Pessoais do BI</h2>
+      <div class="form-group">
+        <label>Nome Completo (como no BI)</label>
+        <input type="text" id="inputNome" placeholder="Ex: PEDRO SILVA FERREIRA" oninput="atualizar()">
+      </div>
+      <div class="form-group">
+        <label>Cargo Desejado</label>
+        <input type="text" id="inputCargo" placeholder="Ex: Analista de Sistemas" oninput="atualizar()">
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Nº do BI</label>
+          <input type="text" id="inputNumBI" placeholder="Ex: 110120034011A" oninput="atualizar()">
+        </div>
+        <div class="form-group">
+          <label>NIF / NUIT</label>
+          <input type="text" id="inputNif" placeholder="Ex: 123456789" oninput="atualizar()">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Data de Nascimento</label>
+          <input type="text" id="inputDataNasc" placeholder="Ex: 15/05/1995" oninput="atualizar()">
+        </div>
+        <div class="form-group">
+          <label>Naturalidade</label>
+          <input type="text" id="inputNaturalidade" placeholder="Ex: Maputo / Moçambique" oninput="atualizar()">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Estado Civil</label>
+          <select id="inputEstadoCivil" onchange="atualizar()">
+            <option value="Solteiro(a)">Solteiro(a)</option>
+            <option value="Casado(a)">Casado(a)</option>
+            <option value="Divorciado(a)">Divorciado(a)</option>
+            <option value="Viúvo(a)">Viúvo(a)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Validade do BI</label>
+          <input type="text" id="inputValidadeBI" placeholder="Ex: 20/10/2028" oninput="atualizar()">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Nome do Pai (Filiação)</label>
+        <input type="text" id="inputPai" placeholder="Nome do pai" oninput="atualizar()">
+      </div>
+      <div class="form-group">
+        <label>Nome da Mãe (Filiação)</label>
+        <input type="text" id="inputMae" placeholder="Nome da mãe" oninput="atualizar()">
+      </div>
+
+      <h2>3. Contato e Residência</h2>
+      <div class="form-group">
+        <label>Endereço Residencial</label>
+        <input type="text" id="inputEndereco" placeholder="Endereço completo" oninput="atualizar()">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>E-mail</label>
+          <input type="text" id="inputEmail" placeholder="email@exemplo.com" oninput="atualizar()">
+        </div>
+        <div class="form-group">
+          <label>Telefone</label>
+          <input type="text" id="inputTelefone" placeholder="+258 84 000 0000" oninput="atualizar()">
+        </div>
+      </div>
+
+      <h2>4. Resumo e Experiência</h2>
+      <div class="form-group">
+        <label>Resumo Profissional</label>
+        <textarea id="inputResumo" rows="3" oninput="atualizar()"></textarea>
+      </div>
+      <div class="form-group">
+        <label>Experiência Profissional</label>
+        <textarea id="inputExperiencia" rows="3" oninput="atualizar()"></textarea>
+      </div>
+      <div class="form-group">
+        <label>Formação Acadêmica</label>
+        <textarea id="inputEducacao" rows="2" oninput="atualizar()"></textarea>
+      </div>
+    </div>
+
+    <!-- PAINEL DE VISUALIZAÇÃO -->
+    <div class="preview-panel">
+      <!-- BLOQUEIO -->
+      <div id="payOverlay" class="pay-lock-overlay">
+        <div class="pay-box">
+          <h3>Pré-visualização Bloqueada</h3>
+          <p style="font-size: 0.85rem; color: #aaa;">Faça a transferência de <strong>10.00 MT</strong> para o número abaixo e envie a confirmação no WhatsApp para receber seu código.</p>
+          
+          <div class="pay-price">10.00 MT</div>
+          <p style="font-size: 0.8rem; color: #ccc; margin-bottom: 5px;">M-Pesa / e-Mola:</p>
+          <div class="pay-number">844949071</div>
+
+          <!-- BOTÃO DO WHATSAPP -->
+          <a id="btnWhatsApp" href="https://wa.me/258844949071?text=Olá!%20Fiz%20o%20pagamento%20de%2010%20MT%20para%20o%20currículo.%20Aqui%20está%20o%20comprovativo:" target="_blank" class="btn-pay btn-wsp">
+            Enviar Comprovativo no WhatsApp
+          </a>
+
+          <div class="form-group">
+            <input type="text" id="inputCodigoPagamento" placeholder="Digite o código recebido" style="text-align: center; font-size: 1.1rem; letter-spacing: 2px;">
+          </div>
+          <button class="btn-pay" onclick="confirmarPagamento()">Validar Código</button>
+        </div>
+      </div>
+
+      <!-- TEMPLATE CURRÍCULO -->
+      <div id="cv-template">
+        <div class="cv-header">
+          <div class="cv-sidebar">
+            <img id="cvFoto" class="cv-photo" src="https://via.placeholder.com/150" alt="Foto">
+          </div>
+          <div class="cv-main-info">
+            <h1 id="cvNome">NOME DO CANDIDATO</h1>
+            <h2 id="cvCargo">CARGO PRETENDIDO</h2>
+            
+            <div class="cv-details">
+              <p><strong>Nº do BI:</strong> <span id="cvNumBI">-</span> (Válido até: <span id="cvValidadeBI">-</span>)</p>
+              <p><strong>NIF/NUIT:</strong> <span id="cvNif">-</span> | <strong>Estado Civil:</strong> <span id="cvEstadoCivil">-</span></p>
+              <p><strong>Nascimento:</strong> <span id="cvDataNasc">-</span> | <strong>Naturalidade:</strong> <span id="cvNaturalidade">-</span></p>
+              <p><strong>Filiação:</strong> <span id="cvPai">-</span> & <span id="cvMae">-</span></p>
+              <p><strong>Endereço:</strong> <span id="cvEndereco">-</span></p>
+              <p><strong>Contato:</strong> <span id="cvEmail">-</span> | <span id="cvTelefone">-</span></p>
+            </div>
+          </div>
+        </div>
+
+        <div class="cv-section">
+          <h3>Sobre Mim</h3>
+          <p id="cvResumo">-</p>
+        </div>
+
+        <div class="cv-section">
+          <h3>Experiência Profissional</h3>
+          <p id="cvExperiencia" style="white-space: pre-line;">-</p>
+        </div>
+
+        <div class="cv-section">
+          <h3>Formação Acadêmica</h3>
+          <p id="cvEducacao" style="white-space: pre-line;">-</p>
+        </div>
+      </div>
+
+      <button id="btnPDF" class="btn-pay" style="display: none; margin-top: 15px; width: 210mm;" onclick="baixarPDF()">Baixar Currículo em PDF</button>
+    </div>
+  </div>
+
+  <!-- PAINEL DE ADMINISTRAÇÃO SECRETO DO DONO -->
+  <div id="adminModal" class="admin-modal">
+    <div class="admin-content">
+      <h2>Painel do Administrador</h2>
+      <p style="font-size: 0.85rem; color: #aaa; margin-bottom: 10px;">Gerencie os códigos do seu sistema facilmente:</p>
+      
+      <div class="admin-actions">
+        <button class="btn-pay" style="margin: 0;" onclick="gerarNovoCodigoAdmin()">+ Gerar 1 Código Novo</button>
+        <button class="btn-pay" style="margin: 0; background-color: #25d366;" onclick="pegarProximoCodigo()">📋 Pegar Código P/ Enviar</button>
+      </div>
+
+      <label style="font-size: 0.8rem; color: #888;">Códigos Disponíveis:</label>
+      <div id="adminListaCodigos" class="code-list-box"></div>
+
+      <button class="btn-pay" style="background-color: #444;" onclick="fecharAdmin()">Fechar Painel</button>
+    </div>
+  </div>
+
+  <script>
+    // LISTA MESTRA INICIAL DE CÓDIGOS
+    const codigosIniciais = [
+      "MZ1122", "MZ3344", "MZ5566", "MZ7788", "MZ9900",
+      "MZ1472", "MZ2583", "MZ3694", "MZ7891", "MZ4562",
+      "MZ8521", "MZ9632", "MZ7413", "MZ3579", "MZ1593",
+      "K9#mP2$vX7", "8xF!qL4@zN", "W3&jT9#kR5", "b7$V2*mC9Q", "P5@nX1!tZ8"
+    ];
+
+    // INICIALIZA BANCO LOCAL
+    let codigosValidos = JSON.parse(localStorage.getItem('codigosValidos')) || codigosIniciais;
+    let codigosUsados = JSON.parse(localStorage.getItem('codigosUsados')) || [];
+
+    // ATUALIZA O RENDER DO CURRÍCULO
+    function atualizar() {
+      document.getElementById('cvNome').innerText = document.getElementById('inputNome').value || 'NOME DO CANDIDATO';
+      document.getElementById('cvCargo').innerText = document.getElementById('inputCargo').value || 'CARGO PRETENDIDO';
+      document.getElementById('cvNumBI').innerText = document.getElementById('inputNumBI').value || '-';
+      document.getElementById('cvValidadeBI').innerText = document.getElementById('inputValidadeBI').value || '-';
+      document.getElementById('cvNif').innerText = document.getElementById('inputNif').value || '-';
+      document.getElementById('cvEstadoCivil').innerText = document.getElementById('inputEstadoCivil').value || '-';
+      document.getElementById('cvDataNasc').innerText = document.getElementById('inputDataNasc').value || '-';
+      document.getElementById('cvNaturalidade').innerText = document.getElementById('inputNaturalidade').value || '-';
+      document.getElementById('cvPai').innerText = document.getElementById('inputPai').value || '-';
+      document.getElementById('cvMae').innerText = document.getElementById('inputMae').value || '-';
+      document.getElementById('cvEndereco').innerText = document.getElementById('inputEndereco').value || '-';
+      document.getElementById('cvEmail').innerText = document.getElementById('inputEmail').value || '-';
+      document.getElementById('cvTelefone').innerText = document.getElementById('inputTelefone').value || '-';
+      document.getElementById('cvResumo').innerText = document.getElementById('inputResumo').value || '-';
+      document.getElementById('cvExperiencia').innerText = document.getElementById('inputExperiencia').value || '-';
+      document.getElementById('cvEducacao').innerText = document.getElementById('inputEducacao').value || '-';
+    }
+
+    function carregarFoto(event) {
+      const reader = new FileReader();
+      reader.onload = function() {
+        document.getElementById('cvFoto').src = reader.result;
+      };
+      if(event.target.files[0]) {
+        reader.readAsDataURL(event.target.files[0]);
+      }
+    }
+
+    // VALIDAÇÃO DE PAGAMENTO CLIENTE
+    function confirmarPagamento() {
+      const codigoDig = document.getElementById('inputCodigoPagamento').value.trim();
+
+      if (!codigoDig) {
+        alert("Por favor, digite o código de liberação.");
+        return;
+      }
+
+      if (codigosUsados.includes(codigoDig) || codigosUsados.includes(codigoDig.toUpperCase())) {
+        alert("Este código JÁ FOI UTILIZADO e não é mais válido!");
+        return;
+      }
+
+      const index = codigosValidos.findIndex(c => c.toUpperCase() === codigoDig.toUpperCase());
+
+      if (index !== -1) {
+        const codigoFormatado = codigosValidos[index];
+        codigosUsados.push(codigoFormatado);
+        codigosValidos.splice(index, 1);
+
+        localStorage.setItem('codigosValidos', JSON.stringify(codigosValidos));
+        localStorage.setItem('codigosUsados', JSON.stringify(codigosUsados));
+
+        document.getElementById('payOverlay').style.display = 'none';
+        document.getElementById('btnPDF').style.display = 'block';
+        alert("Código validado com sucesso! O currículo foi liberado.");
+      } else {
+        alert("Código incorreto! Verifique a mensagem enviada pelo WhatsApp.");
+      }
+    }
+
+    function baixarPDF() {
+      const element = document.getElementById('cv-template');
+      const opt = {
+        margin:       0,
+        filename:     'curriculo_oficial.pdf',
+        image:        { type: 'jpeg', quality: 0.98 },
+        html2canvas:  { scale: 2 },
+        jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
+      };
+
+      html2pdf().set(opt).from(element).save();
+    }
+
+    /* ---- LÓGICA DO PAINEL DO DONO ---- */
+    function abrirAdmin() {
+      const senha = prompt("Digite a senha do Administrador:");
+      if (senha === "1234") {
+        document.getElementById('adminModal').style.display = 'flex';
+        renderizarCodigosAdmin();
+      } else if(senha !== null) {
+        alert("Senha incorreta!");
+      }
+    }
+
+    function fecharAdmin() {
+      document.getElementById('adminModal').style.display = 'none';
+    }
+
+    function renderizarCodigosAdmin() {
+      const box = document.getElementById('adminListaCodigos');
+      if (codigosValidos.length === 0) {
+        box.innerHTML = "<p style='color:#777;'>Nenhum código disponível. Gere um novo botão acima!</p>";
+      } else {
+        box.innerHTML = codigosValidos.map((c, i) => `<div>${i+1}. <strong>${c}</strong></div>`).join('');
+      }
+    }
+
+    function gerarNovoCodigoAdmin() {
+      const novo = "MZ" + Math.floor(1000 + Math.random() * 9000);
+      codigosValidos.push(novo);
+      localStorage.setItem('codigosValidos', JSON.stringify(codigosValidos));
+      renderizarCodigosAdmin();
+      alert(`Novo código gerado com sucesso: ${novo}`);
+    }
+
+    function pegarProximoCodigo() {
+      if (codigosValidos.length === 0) {
+        alert("Não há códigos disponíveis! Clique em '+ Gerar 1 Código Novo'.");
+        return;
+      }
+      const cod = codigosValidos[0];
+      const mensagem = `Olá! Obrigado pelo pagamento. Aqui está o seu código de liberação do currículo: *${cod}*`;
+      navigator.clipboard.writeText(mensagem);
+      alert(`Código do cliente: ${cod}\n\n✅ A mensagem completa já foi copiada! Basta abrir o WhatsApp do cliente e colar (Ctrl+V).`);
+    }
+  </script>
+</body>
+</html>
